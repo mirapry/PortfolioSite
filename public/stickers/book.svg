@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="365" height="269" viewBox="0 0 365 269">
+  <title>Hand-drawn open book</title>
+  <defs>
+    <filter id="paper" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="3" seed="18" result="grain"/>
+      <feColorMatrix in="grain" type="saturate" values="0"/>
+      <feComponentTransfer>
+        <feFuncR type="linear" slope=".48" intercept=".5"/>
+        <feFuncG type="linear" slope=".48" intercept=".5"/>
+        <feFuncB type="linear" slope=".48" intercept=".5"/>
+      </feComponentTransfer>
+      <feComposite in2="SourceAlpha" operator="in"/>
+      <feBlend in="SourceGraphic" mode="multiply"/>
+    </filter>
+    <filter id="pencil" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency=".055" numOctaves="3" seed="6" result="roughness"/>
+      <feDisplacementMap in="SourceGraphic" in2="roughness" scale="1.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <linearGradient id="left-page" x1="0" x2="1">
+      <stop stop-color="#eee0c5"/>
+      <stop offset=".8" stop-color="#f2e5cd"/>
+      <stop offset="1" stop-color="#a29478"/>
+    </linearGradient>
+    <linearGradient id="right-page" x1="0" x2="1">
+      <stop stop-color="#b5a486"/>
+      <stop offset=".13" stop-color="#efe0c3"/>
+      <stop offset="1" stop-color="#e8d8b9"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#4d493f" stroke-linecap="round" stroke-linejoin="round" filter="url(#pencil)">
+    <g filter="url(#paper)">
+      <path d="M23 67 30 217Q111 212 180 244 254 210 341 207L344 54Q253 38 181 90 103 47 23 67Z" fill="#726a57" stroke-width="3.5"/>
+      <path d="m29 66 6 143q75-7 145 28 77-33 154-36l3-143q-83-10-155 37Q111 53 29 66Z" fill="#c5b694" stroke-width="2"/>
+      <path d="M36 49Q116 38 182 91L180 229Q113 195 36 203Z" fill="url(#left-page)" stroke-width="3"/>
+      <path d="M182 91Q249 35 326 42L330 192Q256 186 180 229Z" fill="url(#right-page)" stroke-width="3"/>
+      <path d="m182 92-2 135q8-49 11-95l1-48" fill="#9a8e76" fill-opacity=".3" stroke="none"/>
+      <path d="M36 203q76-7 144 26 77-39 150-37l4 9q-81 4-154 36-72-33-145-28Z" fill="#d6c6a8" stroke-width="1.5"/>
+      <path d="M210 209q9-4 16-6l-1 32-10-4-8 9Z" fill="#b58a51" stroke-width="1.6"/>
+    </g>
+    <g fill="none" stroke-width="1.3" opacity=".65">
+      <path d="M37 54q79-9 140 39M32 66l1 135M41 207q76-5 137 25M37 213q73-4 139 26M187 232q74-30 142-36M189 237q75-29 148-33M187 95q62-49 134-48M325 48l2 137M179 101l-1 117"/>
+      <path d="m44 208 1 4m8-3 1 5m10-5 1 5m10-4 1 5m9-3 1 4m11-1 1 4m9-1 1 4m9-1 1 4m10-1 1 5m10-1 1 5m11-1 1 4m8 0 1 4m89-25-1 5m10-8-1 5m10-8v5m11-7v5m10-7v5m10-7v5m9-7v4m10-6v4"/>
+    </g>
+    <g fill="none" stroke="#6f6859" stroke-width="2.2" opacity=".62">
+      <path d="M59 80q46 0 91 25M58 94q49 1 97 28M59 109q48 2 96 28M59 124q50 3 95 28M60 139q47 3 93 27M61 154q44 4 72 17M61 170q43 2 88 24"/>
+      <path d="M209 104q42-26 93-28M207 119q44-27 96-29M205 134q46-29 98-30M204 149q46-28 100-30M203 164q47-29 101-30M202 179q41-25 77-28M201 194q50-29 104-32"/>
+    </g>
+    <g fill="none" stroke-width=".9" opacity=".35">
+      <path d="m43 64 6 7m-7-1 8 9m-7-1 6 7m-5 88 6 6m-6 0 7 7m-6-1 7 7m98-85 9 12m-9-4 10 13m-10-4 11 15m-10-4 9 14m-8-4 8 14m-7-4 7 12m-6-3 6 11m-5-2 5 9m39-99-8 16m9-9-9 18m8-9-9 19m8-10-9 19m8-10-8 19m7-10-7 19m6-10-6 18m5-9-5 17m115-102-6 7m7 0-7 8m7 0-6 7m10 86-6 7m7 0-8 8"/>
+    </g>
+  </g>
+</svg>

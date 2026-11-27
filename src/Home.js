@@ -24,7 +24,7 @@ function ArtsyHome() {
                     <Link to="https://www.fastcompany.com/91395253/kids-arent-in-the-boardroom-but-theyre-shaping-whats-next" target="_blank"><img className='sticker unicef' src='stickers/unicef.png' alt="unicef logo sticker"/></Link>
                     <Link to="https://joinknowme.vercel.app/home" target='_blank'><img className='sticker knowme' src='stickers/knowme.png' alt="knowme logo sticker"/></Link>
                     <Link to="https://www.societyforscience.org/regeneron-sts/2025-student-finalists/charlotte-rosario/" target="_blank"><img className='sticker regeneron' src='stickers/regeneron.png' alt="regeneron logo sticker"/></Link>
-                    <Link to="/art" ><img className='sticker camera' src='stickers/camera.png' alt="camera logo sticker"/></Link>
+                    <Link to="/reading" aria-label="Reading"><img className='sticker book' src='stickers/book.svg' alt="Hand-drawn open book"/></Link>
                     <Link to="/research"><img className='sticker pandastudy' src='stickers/pandastudy.png' alt="pandastudy logo sticker"/></Link>
                     <Link to="https://www.communityphotobooth.com/" target="_blank"><img className='sticker communityphotobooth' src='stickers/communityphotobooth.png' alt="communityphotobooth logo sticker"/></Link>
                     <Link to="https://epics02.wordpress.com/" target="_blank"><img className='sticker epic' src='stickers/epic.png' alt="epic logo sticker"/></Link>

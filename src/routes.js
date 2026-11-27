@@ -13,6 +13,7 @@ import MixedMedia from "./MixedMedia.js";
 import Articles from "./Articles.js";
 import Questions from "./Questions.js";
 import Books from "./Books.js";
+import Reading from './Reading.js';
 import Travel from "./Travel.js"; 
 import Resume from "./Resume.js"; 
 import MCHRI from "./MCHRI.js"; 
@@ -41,6 +42,7 @@ export const RoutesList = () => {
           <Route path='/articles' element={<Articles />} />
           <Route path='/questions' element={<Questions />} />
           <Route path='/books' element={<Books />} />
+          <Route path='/reading' element={<Reading />} />
           <Route path='/travel' element={<Travel />} />
           <Route path='/resume' element={<Resume />} />
           <Route path='/mchri' element={<MCHRI />} />

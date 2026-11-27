@@ -21,7 +21,7 @@ public/
 ## Routes
 
 `/`, `/engineering`, `/research`, `/advocacy`, `/thoughts`, `/art`, `/ballgame`, `/photos`, `/drawings`,
-`/mixedmedia`, `/articles`, `/questions`, `/books`, `/travel`, `/resume`, `/mchri`, `/press`,
+`/mixedmedia`, `/articles`, `/questions`, `/books`, `/reading`, `/travel`, `/resume`, `/mchri`, `/press`,
 `/book-photoshoot`, `/cibsr-paper`, `/hopes-for-technology`, `/chatgpt-26`,
 `/what-we-miss` (redirects to `/hopes-for-technology`), and a catch-all 404.
 
