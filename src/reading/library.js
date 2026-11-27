@@ -168,11 +168,9 @@ export async function enrichBooks(books, signal) {
   return books.map(book => ({ ...book, ...updates.get(book.id) }));
 }
 
-export function filterBooks(books, query, genre, liked) {
+export function filterBooks(books, query) {
   const search = normalize(query);
-  return books.filter(book => (!liked || book.rating >= 4) &&
-    (!genre || (book.genres || []).includes(genre)) &&
-    (!search || normalize(book.title + ' ' + book.author).includes(search)));
+  return books.filter(book => !search || normalize(book.title + ' ' + book.author).includes(search));
 }
 
 export function groupBooks(books, capacity) {

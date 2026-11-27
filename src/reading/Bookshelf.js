@@ -145,10 +145,7 @@ export default function Bookshelf() {
   const { books, fetchedAt, status, retry } = useLibrary();
   const [view, setView] = useState('shelf');
   const [query, setQuery] = useState('');
-  const [genre, setGenre] = useState('');
-  const [liked, setLiked] = useState(false);
-  const genres = useMemo(() => [...new Set(books.flatMap(book => book.genres || []))].sort(), [books]);
-  const filtered = useMemo(() => filterBooks(books, query, genre, liked), [books, query, genre, liked]);
+  const filtered = useMemo(() => filterBooks(books, query), [books, query]);
   const busy = status === 'loading' || status === 'updating';
   return (
     <section className="reading-library" aria-labelledby="bookshelf-title">
@@ -161,12 +158,8 @@ export default function Bookshelf() {
           <button type="button" aria-pressed={view === 'shelf'} onClick={() => setView('shelf')}>Shelf</button>
           <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
         </div>
-        <div className="reading-library-filters">
+        <div className="reading-library-search">
           <input type="search" aria-label="Find a book or author" placeholder="find a book or author" value={query} onChange={event => setQuery(event.target.value)} />
-          <select aria-label="Filter by genre" value={genre} onChange={event => setGenre(event.target.value)}>
-            <option value="">all genres</option>{genres.map(item => <option key={item}>{item}</option>)}
-          </select>
-          <label className="reading-liked-filter"><input type="checkbox" checked={liked} onChange={event => setLiked(event.target.checked)} />4 stars & up</label>
         </div>
       </div>
       <div className="reading-library-status" role="status">
@@ -179,7 +172,7 @@ export default function Bookshelf() {
       </p>}
       {books.length === 0 && busy ? <div className="reading-shelf-loading" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <span key={i} style={{ height: 130 + (i * 19) % 60 }} />)}</div> :
         filtered.length ? (view === 'shelf' ? <ShelfView books={filtered} /> : <ListView books={filtered} />) : books.length > 0 ?
-          <div className="reading-library-empty"><p>No books match those filters.</p><button type="button" onClick={() => { setQuery(''); setGenre(''); setLiked(false); }}>clear filters</button></div> : null}
+          <div className="reading-library-empty"><p>No books match that search.</p><button type="button" onClick={() => setQuery('')}>clear search</button></div> : null}
       <footer className="reading-library-footer">
         <span>Books & ratings from <a href={GOODREADS_PROFILE} target="_blank" rel="noopener noreferrer">Goodreads</a>. Genre metadata from <a href="https://openlibrary.org" target="_blank" rel="noopener noreferrer">Open Library</a>, where available.</span>
         {fetchedAt > 0 && <span>checked {new Date(fetchedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>}

@@ -26,14 +26,14 @@ test('does not attach metadata from a different author or invent a genre when su
   expect(genresFromSubjects(['Fantasy fiction', 'Magic'])).toContain('Fantasy');
 });
 
-test('filters by source ratings, genre and accent-insensitive title/author and fits shelf capacity', () => {
+test('searches accent-insensitive title/author, includes every rating and fits shelf capacity', () => {
   const books = [
     { ...sample, id: '1', title: 'Élan', genres: ['Fantasy'], rating: 4.5 },
     { ...sample, id: '2', title: 'Other', genres: ['Fantasy'], rating: 2.5 },
     { ...sample, id: '3', title: 'Third', genres: [], rating: null },
   ];
-  expect(filterBooks(books, 'elan', 'Fantasy', true)).toHaveLength(1);
-  expect(filterBooks(books, '', '', true)).toHaveLength(1);
+  expect(filterBooks(books, 'elan')).toHaveLength(1);
+  expect(filterBooks(books, '')).toHaveLength(3);
   const rows = groupBooks(books, 1);
   expect(rows.every(row => row.books.length <= 1)).toBe(true);
   expect(rows.reduce((count, row) => count + row.books.length, 0)).toBe(3);

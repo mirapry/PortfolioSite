@@ -56,7 +56,7 @@ Open Library supplies optional genre subjects and page counts matched by title
 and author, cached for seven days. Books without matching subjects stay under
 “More books”; catalog data never supplies Mira's reading status or ratings.
 
-Shelf and list views share search, genre, and four-stars-and-up filters. Cover
+Shelf and list views share book and author search. Cover
 previews are available on hover and keyboard focus. The layout measures available
 space and repacks shelves when the page width changes. Run `npm test --
 --watchAll=false --runInBand` to check data validation and the widget bridge.
