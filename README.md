@@ -35,8 +35,31 @@ npm run build        # production build -> build/
 npx serve -s build   # serve the build with SPA fallback
 ```
 
-`/book-photoshoot` loads the Calendly inline widget from assets.calendly.com at runtime; everything
-else is fully local.
+`/book-photoshoot` loads the Calendly inline widget from assets.calendly.com at runtime.
+`/reading` loads its live bookshelf from Goodreads and Open Library. Other site
+content is local.
+
+## Live reading shelf
+
+The bookshelf below the `/reading` introduction is a static React interface.
+It reads Mira's public Goodreads bookshelf widget in `public/reading-widget.html`,
+inside a hidden iframe with `sandbox="allow-scripts"` and a restrictive CSP.
+Third-party JavaScript cannot access the portfolio page. Widget HTML is captured
+and parsed in an inert template, and only validated book data crosses the frame
+boundary. No Goodreads API key, login, server, or deployment is needed for changes
+to her read shelf and ratings.
+
+Each visit checks Goodreads again; an open, visible reading page also checks every
+10 minutes. A browser cache makes return visits quick and preserves the last
+successful shelf during an outage. Goodreads controls its own upstream caching.
+Open Library supplies optional genre subjects and page counts matched by title
+and author, cached for seven days. Books without matching subjects stay under
+“More books”; catalog data never supplies Mira's reading status or ratings.
+
+Shelf and list views share search, genre, and four-stars-and-up filters. Cover
+previews are available on hover and keyboard focus. The layout measures available
+space and repacks shelves when the page width changes. Run `npm test --
+--watchAll=false --runInBand` to check data validation and the widget bridge.
 
 ## Frozen reference at `/template`
 

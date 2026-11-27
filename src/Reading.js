@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import './App.css';
+import Bookshelf from './reading/Bookshelf';
 
 function Reading() {
   return (
@@ -40,6 +41,7 @@ function Reading() {
           <Link to="/" className="subpage-back" aria-label="Back to home">&#8592;</Link>
         </div>
       </div>
+      <Bookshelf />
     </div>
   );
 }
