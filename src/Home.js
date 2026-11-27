@@ -26,7 +26,7 @@ function ArtsyHome() {
                     <Link to="https://www.societyforscience.org/regeneron-sts/2025-student-finalists/charlotte-rosario/" target="_blank"><img className='sticker regeneron' src='stickers/regeneron.png' alt="regeneron logo sticker"/></Link>
                     <Link to="/reading" aria-label="Reading"><img className='sticker book' src='stickers/book.svg' alt="Hand-drawn open book"/></Link>
                     <Link to="/research"><img className='sticker pandastudy' src='stickers/pandastudy.png' alt="pandastudy logo sticker"/></Link>
-                    <Link to="https://www.communityphotobooth.com/" target="_blank"><img className='sticker communityphotobooth' src='stickers/communityphotobooth.png' alt="communityphotobooth logo sticker"/></Link>
+                    <a href="https://www.pry.care/" target="_blank" rel="noopener noreferrer"><img className='sticker prycare' src='stickers/prycare.png' alt="PryCare Foundation logo sticker"/></a>
                     <Link to="https://epics02.wordpress.com/" target="_blank"><img className='sticker epic' src='stickers/epic.png' alt="epic logo sticker"/></Link>
                     <Link to="https://www.risefortheworld.org/winners/charlotte-ava-rosario" target="_blank"><img className='sticker rise' src='stickers/rise.png' alt="rise logo sticker"/></Link>
                     <Link to="https://aclanthology.org/2023.ranlp-stud.4/" target="_blank"><img className='sticker acl' src='stickers/acl.png' alt="acl logo sticker"/></Link>
