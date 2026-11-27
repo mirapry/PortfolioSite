@@ -1,13 +1,26 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import './App.css';
 import Bookshelf from './reading/Bookshelf';
 
 function Reading() {
+  const introduction = useRef(null);
+
+  useLayoutEffect(() => {
+    const element = introduction.current;
+    const measure = () => {
+      element.parentElement.style.setProperty('--reading-intro-height', `${element.getBoundingClientRect().height}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div className="App reading-page">
       <div className="center-container">
-        <div className="subpage-container">
+        <div className="subpage-container" ref={introduction}>
           <h1 className="subpage-header">reading</h1>
           <div className="subpage-text reading-text">
             <p>

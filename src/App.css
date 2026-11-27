@@ -292,13 +292,9 @@ gap: 0.15rem;
 .reading-page .center-container {
   height: auto;
   min-height: 0;
-  padding: 1.5rem 0 0;
+  /* Keep the original centered introduction, ending the section below the arrow. */
+  padding: max(3rem, calc((100svh - var(--reading-intro-height, 380px)) / 2)) 0 0;
   box-sizing: border-box;
-}
-
-.reading-page .subpage-container {
-  width: calc(100% - 36px);
-  max-width: 520px;
 }
 
 .reading-text p {
