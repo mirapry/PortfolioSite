@@ -86,3 +86,22 @@ test('the isolated widget bridge extracts half-star ratings and text without ren
     post.mockRestore();
   }
 });
+
+test('packs shelves by width and never strands a single book on a shelf', () => {
+  const books = Array.from({ length: 7 }, (_, index) => ({ id: String(index), title: `Book ${index}`, author: 'A', genres: ['Fantasy'] }));
+  const rows = groupBooks(books, 100, () => 30);
+  expect(rows).toHaveLength(3);
+  expect(Math.min(...rows.map(row => row.books.length))).toBe(2);
+  expect(rows.map(row => row.continued)).toEqual([false, true, true]);
+  expect(rows.every(row => row.books.length * 30 + row.spare === 100)).toBe(true);
+  expect(rows.flatMap(row => row.books)).toEqual(books);
+  expect(groupBooks(books.slice(0, 1), 10, () => 30)[0].books).toHaveLength(1);
+});
+
+test('keeps the publication year and only a plausible one', () => {
+  const fresh = sanitizeBooks([sample]);
+  const saved = { ...fresh[0], genres: ['Fantasy'], pages: 640, year: 2023, metadataVersion: 2 };
+  expect(mergeLibrary(fresh, [saved])[0]).toMatchObject({ year: 2023, pages: 640, metadataVersion: 2 });
+  expect(mergeLibrary(fresh, [{ ...saved, year: 12 }])[0].year).toBeNull();
+  expect(mergeLibrary(fresh, [{ ...saved, metadataVersion: undefined }])[0].metadataVersion).toBe(1);
+});

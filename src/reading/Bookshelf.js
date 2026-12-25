@@ -1,5 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { GOODREADS_PROFILE, REFRESH_MS, enrichBooks, filterBooks, groupBooks, loadGoodreads, mergeLibrary, readCache, saveCache } from './library';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { GOODREADS_PROFILE, REFRESH_MS, coverAt, enrichBooks, filterBooks, groupBooks, loadGoodreads, mergeLibrary, readCache, saveCache } from './library';
+import { collectArt, readArt } from './coverArt';
+import { spineOf } from './spine';
 import './Bookshelf.css';
 
 function useLibrary() {
@@ -54,73 +56,117 @@ function useLibrary() {
   return { books, fetchedAt, status, retry: () => setAttempt(value => value + 1) };
 }
 
-const PALETTE = [
-  ['#eee7d6', '#39392f'], ['#425b61', '#fff9e8'], ['#805344', '#fff4df'],
-  ['#a76c56', '#fff6e4'], ['#73733d', '#fff9dc'], ['#4d644a', '#fffbe5'],
-  ['#806b76', '#fff7e7'], ['#353c4b', '#fff5dc'], ['#b59a58', '#302f25'],
-  ['#dedbcf', '#3c3d35'], ['#983f3c', '#fff4de'], ['#738d9b', '#172e38'],
-];
-
-function bookStyle(book) {
-  const hash = [...book.id + book.title].reduce((value, char) => ((value * 31) + char.charCodeAt(0)) >>> 0, 7);
-  const [color, ink] = PALETTE[hash % PALETTE.length];
-  return {
-    '--spine-color': color, '--spine-ink': ink,
-    '--spine-width': (22 + (book.pages ? Math.min(14, book.pages / 42) : hash % 13)) + 'px',
-    '--spine-height': (book.pages ? 166 + Math.min(73, Math.sqrt(book.pages) * 2.8) : 190 + hash % 47) + 'px',
-  };
+function useCoverArt(books) {
+  const [art, setArt] = useState(readArt);
+  const known = useRef(art);
+  const covers = useMemo(() => [...new Set(books.map(book => book.cover).filter(Boolean))].join('\n'), [books]);
+  useEffect(() => {
+    if (!covers) return undefined;
+    const controller = new AbortController();
+    collectArt(covers.split('\n'), known.current, controller.signal, (next) => {
+      known.current = next;
+      setArt(next);
+    });
+    return () => controller.abort();
+  }, [covers]);
+  return art;
 }
 
 function Rating({ value }) {
   return value ? <span className="shelf-rating" aria-label={`Mira rated this ${value} out of 5 stars`}><span aria-hidden="true">★</span> {value} / 5</span> : null;
 }
 
-function Spine({ book }) {
+const MARKS = {
+  ring: <><circle cx="6" cy="6" r="4.4" fill="none" stroke="currentColor" strokeWidth="1.1" /><circle cx="6" cy="6" r="1.5" fill="currentColor" /></>,
+  diamond: <path d="M6 .8 11.2 6 6 11.2.8 6Z" fill="none" stroke="currentColor" strokeWidth="1.1" />,
+  bars: <path d="M1.5 3h9M1.5 6h9M1.5 9h9" fill="none" stroke="currentColor" strokeWidth="1.2" />,
+};
+
+function Preview({ book, spine }) {
+  const details = [book.year, book.pages && `${book.pages} pages`].filter(Boolean).join(' · ');
   return (
-    <a className="shelf-spine" style={bookStyle(book)} href={book.url} target="_blank" rel="noopener noreferrer"
-      aria-label={`${book.title} by ${book.author}${book.rating ? `, rated ${book.rating} out of 5` : ''}. View on Goodreads`}>
-      <span className="shelf-spine-grain" aria-hidden="true" />
-      <span className="shelf-spine-title" aria-hidden="true">{book.title}</span>
-      <span className="shelf-spine-author" aria-hidden="true">{book.author.split(' ').pop()}</span>
-      <span className="shelf-preview" aria-hidden="true">
-        {book.cover && <img src={book.cover} alt="" loading="lazy" decoding="async" />}
-        <strong>{book.title}</strong>
-        <span>{book.author}</span>
-        <Rating value={book.rating} />
+    <span className="shelf-preview" aria-hidden="true">
+      <span className="shelf-book">
+        <span className="shelf-book-volume">
+          <span className="shelf-book-side"><span>{spine.title.text}</span></span>
+          {book.cover ? <img className="shelf-book-front" src={book.cover} alt="" decoding="async" referrerPolicy="no-referrer" /> :
+            <span className="shelf-book-front shelf-book-blank">{book.title}</span>}
+        </span>
       </span>
-    </a>
+      <strong>{book.title}</strong>
+      <span>{book.author}</span>
+      {details && <span className="shelf-preview-details">{details}</span>}
+      <Rating value={book.rating} />
+    </span>
   );
 }
 
-function ShelfView({ books }) {
+const Spine = memo(function Spine({ book, art, leaning }) {
+  // The large cover is only requested once someone reaches for the book.
+  const [opened, setOpened] = useState(false);
+  const spine = useMemo(() => spineOf(book, art), [book, art]);
+  const open = () => setOpened(true);
+  return (
+    <a className="shelf-spine" style={spine.style} href={book.url} target="_blank" rel="noopener noreferrer"
+      data-binding={spine.binding} data-bands={spine.bands} data-lines={spine.title.lines} data-leaning={leaning || undefined}
+      onPointerEnter={open} onFocus={open}
+      aria-label={`${book.title} by ${book.author}${book.rating ? `, rated ${book.rating} out of 5` : ''}. View on Goodreads`}>
+      <span className="shelf-spine-body" aria-hidden="true">
+        <span className="shelf-spine-bands" />
+        <span className="shelf-spine-title">{spine.title.text}</span>
+        <span className="shelf-spine-foot">
+          <span className="shelf-spine-author">{book.author.split(' ').pop()}</span>
+          {MARKS[spine.mark] && <svg className="shelf-spine-mark" viewBox="0 0 12 12">{MARKS[spine.mark]}</svg>}
+        </span>
+      </span>
+      {opened && <Preview book={book} spine={spine} />}
+    </a>
+  );
+});
+
+const BAY_GAP = 24;
+const BAY_INSET = 6;
+const SPINE_GAP = 2;
+const TWO_BAYS_FROM = 680;
+const LEAN_ROOM = 34; // Spare shelf a book needs before it can tip against its neighbour.
+const shelfWidth = book => spineOf(book).width + SPINE_GAP;
+
+function ShelfView({ books, art }) {
   const cabinet = useRef(null);
-  const [size, setSize] = useState({ columns: 2, capacity: 11 });
+  const [size, setSize] = useState({ columns: 2, capacity: 440 });
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => {
       const width = entry.contentRect.width;
-      const columns = width >= 680 ? 2 : 1;
-      const capacity = Math.max(1, Math.floor(((width - (columns - 1) * 24) / columns) / 40));
+      const columns = width >= TWO_BAYS_FROM ? 2 : 1;
+      const capacity = Math.max(60, Math.floor((width - (columns - 1) * BAY_GAP) / columns) - BAY_INSET);
       setSize(old => old.columns === columns && old.capacity === capacity ? old : { columns, capacity });
     });
     observer.observe(cabinet.current);
     return () => observer.disconnect();
   }, []);
-  const rows = useMemo(() => groupBooks(books, size.capacity), [books, size.capacity]);
+  const rows = useMemo(() => groupBooks(books, size.capacity, shelfWidth), [books, size.capacity]);
   return (
     <div className="shelf-cabinet" ref={cabinet} data-columns={size.columns} style={{ '--shelf-columns': size.columns }}>
       <span className="shelf-rail shelf-rail-left" aria-hidden="true" />
       <span className="shelf-rail shelf-rail-middle" aria-hidden="true" />
       <span className="shelf-rail shelf-rail-right" aria-hidden="true" />
-      {rows.map(row => (
-        <section className="shelf-bay" key={row.key} aria-label={`${row.name}${row.continued ? ', continued' : ''}`}>
-          <div className="shelf-books">{row.books.map(book => <Spine key={book.id} book={book} />)}</div>
-          <div className="shelf-board" aria-hidden="true" />
-          <h3 className="shelf-label">{row.name}{row.continued && <span> · continued</span>}</h3>
-        </section>
-      ))}
+      {rows.map((row, index) => {
+        const tips = row.books.length > 2 && row.spare >= LEAN_ROOM && index % 2 === 1;
+        return (
+          <section className="shelf-bay" key={row.key} aria-label={`${row.name}${row.continued ? ', continued' : ''}`}>
+            <div className="shelf-books">{row.books.map((book, place) => (
+              <Spine key={book.id} book={book} art={art[book.cover]} leaning={tips && place === row.books.length - 1} />
+            ))}</div>
+            <div className="shelf-board" aria-hidden="true" />
+            <h3 className="shelf-label">{row.name}{row.continued && <span> · continued</span>}</h3>
+          </section>
+        );
+      })}
     </div>
   );
 }
+
+const LIST_COVER_HEIGHT = 160;
 
 function ListView({ books }) {
   return (
@@ -128,7 +174,7 @@ function ListView({ books }) {
       {books.map(book => (
         <li key={book.id}>
           <a href={book.url} target="_blank" rel="noopener noreferrer" className="reading-book-row">
-            {book.cover ? <img src={book.cover} alt={`Cover of ${book.title}`} loading="lazy" decoding="async" /> : <span className="reading-cover-placeholder" aria-hidden="true" />}
+            {book.cover ? <img src={coverAt(book.cover, LIST_COVER_HEIGHT)} alt={`Cover of ${book.title}`} loading="lazy" decoding="async" referrerPolicy="no-referrer" /> : <span className="reading-cover-placeholder" aria-hidden="true" />}
             <span className="reading-book-info"><strong>{book.title}</strong><span>{book.author}</span>
               {book.genres?.length > 0 && <span className="reading-book-genre">{book.genres.join(' · ')}</span>}
             </span>
@@ -146,6 +192,7 @@ export default function Bookshelf() {
   const [view, setView] = useState('shelf');
   const [query, setQuery] = useState('');
   const filtered = useMemo(() => filterBooks(books, query), [books, query]);
+  const art = useCoverArt(books);
   const busy = status === 'loading' || status === 'updating';
   return (
     <section className="reading-library" aria-labelledby="bookshelf-title">
@@ -171,7 +218,7 @@ export default function Bookshelf() {
         <button type="button" onClick={retry}>try again</button>
       </p>}
       {books.length === 0 && busy ? <div className="reading-shelf-loading" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <span key={i} style={{ height: 130 + (i * 19) % 60 }} />)}</div> :
-        filtered.length ? (view === 'shelf' ? <ShelfView books={filtered} /> : <ListView books={filtered} />) : books.length > 0 ?
+        filtered.length ? (view === 'shelf' ? <ShelfView books={filtered} art={art} /> : <ListView books={filtered} />) : books.length > 0 ?
           <div className="reading-library-empty"><p>No books match that search.</p><button type="button" onClick={() => setQuery('')}>clear search</button></div> : null}
       <footer className="reading-library-footer">
         <span>Books & ratings from <a href={GOODREADS_PROFILE} target="_blank" rel="noopener noreferrer">Goodreads</a>. Genre metadata from <a href="https://openlibrary.org" target="_blank" rel="noopener noreferrer">Open Library</a>, where available.</span>

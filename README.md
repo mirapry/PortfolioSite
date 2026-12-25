@@ -52,14 +52,23 @@ to her read shelf and ratings.
 Each visit checks Goodreads again; an open, visible reading page also checks every
 10 minutes. A browser cache makes return visits quick and preserves the last
 successful shelf during an outage. Goodreads controls its own upstream caching.
-Open Library supplies optional genre subjects and page counts matched by title
-and author, cached for seven days. Books without matching subjects stay under
+Open Library supplies optional genre subjects, page counts and first publication
+years matched by title and author, cached for seven days. Books without matching subjects stay under
 “More books”; catalog data never supplies Mira's reading status or ratings.
 
-Shelf and list views share book and author search. Cover
-previews are available on hover and keyboard focus. The layout measures available
+Every spine is drawn from the book itself, with nothing curated by hand.
+`src/reading/coverArt.js` samples each Goodreads cover in the browser (the image
+host allows it) and keeps a small palette per cover in local storage: the spine
+colour, its lettering colour and an accent. `src/reading/spine.js` turns the page
+count into thickness and picks a trim size, binding, typeface and decoration from
+the genre and a hash of the book, so a book looks the same on every visit. A book
+whose cover cannot be read keeps a plain fallback colour.
+
+Shelf and list views share book and author search. Hover or keyboard focus pulls
+a book off the shelf to show its cover, year, length and rating. The layout measures available
 space and repacks shelves when the page width changes. Run `npm test --
---watchAll=false --runInBand` to check data validation and the widget bridge.
+--watchAll=false --runInBand` to check data validation, the widget bridge, cover
+palettes and spine layout.
 
 ## Frozen reference at `/template`
 

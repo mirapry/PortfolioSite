@@ -2,6 +2,8 @@ export const GOODREADS_PROFILE = 'https://www.goodreads.com/user/show/191213725-
 export const CACHE_KEY = 'mirapry-reading-v1';
 export const REFRESH_MS = 10 * 60 * 1000;
 const METADATA_MS = 7 * 24 * 60 * 60 * 1000;
+const METADATA_VERSION = 2; // Raised when the catalog lookup starts collecting something new.
+const FIRST_PRINTED_YEAR = 1450;
 
 const GENRES = [
   ['Graphic novels', /graphic novel|comic book|comics/i],
@@ -36,6 +38,11 @@ function coverURL(value) {
   } catch { return ''; }
 }
 
+// The same cover at another height, for places that show it small.
+export function coverAt(cover, height) {
+  return cover ? cover.replace(/\._S[XY]\d+_\./, `._SY${height}_.`) : '';
+}
+
 export function sanitizeBooks(input) {
   if (!Array.isArray(input)) return [];
   const seen = new Set();
@@ -65,7 +72,9 @@ function metadata(book) {
   return {
     genres: Array.isArray(book.genres) ? book.genres.filter(g => [...GENRES.map(([name]) => name), 'Fiction'].includes(g)) : [],
     pages: Number.isFinite(book.pages) && book.pages > 0 && book.pages < 5000 ? book.pages : null,
+    year: Number.isInteger(book.year) && book.year >= FIRST_PRINTED_YEAR && book.year <= new Date().getFullYear() + 1 ? book.year : null,
     metadataCheckedAt: Number(book.metadataCheckedAt) || 0,
+    metadataVersion: Number(book.metadataVersion) || 1,
   };
 }
 
@@ -130,7 +139,7 @@ export function matchMetadata(book, docs) {
 }
 
 export async function enrichBooks(books, signal) {
-  const pending = books.filter(book => Date.now() - book.metadataCheckedAt > METADATA_MS);
+  const pending = books.filter(book => Date.now() - book.metadataCheckedAt > METADATA_MS || !(book.metadataVersion >= METADATA_VERSION));
   const updates = new Map();
   const quote = value => '"' + value.replace(/["\\]/g, '\\$&') + '"';
   for (let offset = 0; offset < pending.length; offset += 12) {
@@ -138,7 +147,7 @@ export async function enrichBooks(books, signal) {
     const chunk = pending.slice(offset, offset + 12);
     const started = Date.now();
     const query = chunk.map(book => `(title:${quote(book.title.replace(/\s*\([^)]*\)\s*$/, ''))} AND author:${quote(book.author.split(/\s+/).pop())})`).join(' OR ');
-    const params = new URLSearchParams({ q: query, fields: 'key,title,author_name,subject,number_of_pages_median', limit: '100' });
+    const params = new URLSearchParams({ q: query, fields: 'key,title,author_name,subject,number_of_pages_median,first_publish_year', limit: '100' });
     const request = new AbortController();
     const cancel = () => request.abort();
     signal.addEventListener('abort', cancel, { once: true });
@@ -153,7 +162,9 @@ export async function enrichBooks(books, signal) {
         updates.set(book.id, {
           genres: genresFromSubjects(match?.subject),
           pages: match?.number_of_pages_median || null,
+          year: match?.first_publish_year || null,
           metadataCheckedAt: Date.now(),
+          metadataVersion: METADATA_VERSION,
         });
       }
     } catch (error) {
@@ -173,17 +184,44 @@ export function filterBooks(books, query) {
   return books.filter(book => !search || normalize(book.title + ' ' + book.author).includes(search));
 }
 
-export function groupBooks(books, capacity) {
+function fillShelves(items, capacity, measure) {
+  return items.reduce((shelves, book) => {
+    const size = measure(book);
+    const last = shelves[shelves.length - 1];
+    if (last && last.used + size <= capacity) return [...shelves.slice(0, -1), { books: [...last.books, book], used: last.used + size }];
+    return [...shelves, { books: [book], used: size }];
+  }, []);
+}
+
+// Uses no more shelves than a tight fill needs, but shares the books between
+// them so a genre does not end on a shelf holding a single stray book.
+function balanceShelves(items, capacity, measure) {
+  const tight = fillShelves(items, capacity, measure);
+  if (tight.length < 2) return tight;
+  const share = tight.reduce((sum, row) => sum + row.used, 0) / tight.length;
+  const shared = items.reduce((state, book) => {
+    const size = measure(book);
+    const last = state.shelves[state.shelves.length - 1];
+    const placed = state.placed + size;
+    // A shelf closes once the next book would carry it further past its share than it falls short.
+    const pastShare = placed - share * state.shelves.length > size / 2 && state.shelves.length < tight.length;
+    if (last && last.used + size <= capacity && !pastShare) {
+      return { placed, shelves: [...state.shelves.slice(0, -1), { books: [...last.books, book], used: last.used + size }] };
+    }
+    return { placed, shelves: [...state.shelves, { books: [book], used: size }] };
+  }, { placed: 0, shelves: [] }).shelves;
+  return shared.length === tight.length ? shared : tight;
+}
+
+// Fills shelves in genre order. `capacity` is in whatever unit `measure` returns:
+// a count by default, or pixels when given each book's width on the shelf.
+export function groupBooks(books, capacity, measure = () => 1) {
   const groups = new Map();
   for (const book of books) {
     const genre = book.genres?.[0] || 'More books';
-    if (!groups.has(genre)) groups.set(genre, []);
-    groups.get(genre).push(book);
+    groups.set(genre, [...(groups.get(genre) || []), book]);
   }
   return [...groups].sort(([a], [b]) => a === 'More books' ? 1 : b === 'More books' ? -1 : a.localeCompare(b))
-    .flatMap(([name, items]) => {
-      const rows = [];
-      for (let offset = 0; offset < items.length; offset += capacity) rows.push({ name, continued: offset > 0, books: items.slice(offset, offset + capacity), key: name + offset });
-      return rows;
-    });
+    .flatMap(([name, items]) => balanceShelves(items, capacity, measure)
+      .map((row, index) => ({ name, continued: index > 0, books: row.books, spare: Math.max(0, capacity - row.used), key: name + index })));
 }
