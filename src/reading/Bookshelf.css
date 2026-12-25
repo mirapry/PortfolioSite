@@ -76,7 +76,70 @@
 }
 /* The last book on a shelf with room to spare tips against its neighbour. */
 .shelf-spine[data-leaning] { --lean: -4deg; --lean-shift: calc(var(--spine-height) * .07); }
-.shelf-spine:hover, .shelf-spine:focus-visible { z-index: 10; --lift: -12px; --lean: 0deg; --lean-shift: 0px; }
+.shelf-spine:hover, .shelf-spine:focus-visible { z-index: 10; --lift: -18px; --lean: 0deg; --lean-shift: 0px; }
+/* Pulling a book out loosens the row: the books either side tip into the gap. */
+.shelf-spine:not([data-leaning], [data-flat]):has(+ .shelf-spine:not([data-flat]):is(:hover, :focus-visible)) { --lean: 1.3deg; }
+.shelf-spine:not([data-flat]):is(:hover, :focus-visible) + .shelf-spine:not([data-leaning], [data-flat]) { --lean: -1.3deg; }
+/* Light runs down the spine once as it comes forward. */
+.shelf-spine-body::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 44%; pointer-events: none;
+  background: linear-gradient(172deg, rgba(255, 255, 255, 0) 28%, rgba(255, 255, 255, .36) 50%, rgba(255, 255, 255, 0) 72%);
+  transform: translateY(-110%);
+}
+.shelf-spine:is(:hover, :focus-visible) .shelf-spine-body::after { transform: translateY(340%); transition: transform 820ms cubic-bezier(.3, .1, .3, 1) 80ms; }
+
+/* A few books lie flat in a stack: the same spine, turned on its side. */
+.shelf-stack { position: relative; flex: none; display: flex; flex-direction: column-reverse; align-items: flex-start; margin-left: 8px; }
+.shelf-spine[data-flat] {
+  flex: none; width: var(--spine-height); height: var(--spine-width); margin-left: var(--stack-shift, 0px);
+  --spine-light: linear-gradient(90deg, rgba(0, 0, 0, .36), rgba(0, 0, 0, .1) 18%, rgba(255, 255, 255, 0) 44%, rgba(255, 255, 255, .17) 68%, rgba(0, 0, 0, .04) 86%, rgba(0, 0, 0, .3));
+}
+.shelf-spine[data-flat] .shelf-spine-body {
+  inset: auto auto 0 0; width: var(--spine-width); height: var(--spine-height);
+  box-shadow: -2px 2px 3px rgba(38, 40, 30, .3), inset 0 0 0 .5px rgba(20, 20, 15, .25);
+  transform: translate(calc(var(--spine-height) + var(--pull, 0px)), 0) rotate(-90deg);
+}
+.shelf-spine[data-flat]:is(:hover, :focus-visible) { --pull: 16px; }
+.shelf-spine[data-flat]:is(:hover, :focus-visible) .shelf-spine-body { box-shadow: -3px 6px 10px rgba(38, 40, 30, .3), inset 0 0 0 .5px rgba(20, 20, 15, .25); }
+
+/* What shares the shelf with the books. */
+.shelf-paints { position: absolute; }
+.shelf-bookend { position: relative; flex: none; width: 22px; height: 132px; margin-left: 1px; }
+.shelf-bookend::before, .shelf-bookend::after { content: ''; position: absolute; left: 0; bottom: 0; }
+.shelf-bookend::before { top: 0; width: 5px; border-radius: 2px 2px 0 0; background: linear-gradient(90deg, #5c635e, #d5d8cf 30%, #f5f6ed 46%, #8e958f 74%, #5c635e); box-shadow: 2px 1px 3px rgba(38, 40, 30, .26); }
+.shelf-bookend::after { width: 22px; height: 3px; border-radius: 0 1.5px 0 0; background: linear-gradient(#f5f6ed, #b6bab2 55%, #7a827e); box-shadow: 1px 1px 2px rgba(38, 40, 30, .2); }
+.shelf-prop { position: relative; flex: none; display: block; line-height: 0; }
+.shelf-prop svg { display: block; overflow: visible; filter: drop-shadow(1.5px 1.5px 1.5px rgba(38, 40, 30, .24)); }
+.shelf-prop[data-on='shelf'] { margin-left: auto; margin-right: 22px; }
+.shelf-prop[data-on='stack'] { margin-left: 34%; }
+.shelf-clock-hand { transform-origin: 28px 28px; animation: shelf-clock 43200s linear infinite; }
+.shelf-clock-minute { animation-duration: 3600s; }
+.shelf-clock-second { animation-duration: 60s; animation-timing-function: steps(60); }
+@keyframes shelf-clock { to { transform: rotate(360deg); } }
+
+/* Shelving: each book drops into its place, lands a touch off true and settles. */
+.shelf-bay[data-waiting] :is(.shelf-spine-body, .shelf-bookend, .shelf-prop) { opacity: 0; }
+.shelf-bay:not([data-waiting]) :is(.shelf-spine-body, .shelf-bookend, .shelf-prop) { animation: shelf-place 600ms backwards; animation-delay: calc(min(var(--place, 0), 16) * 38ms); }
+.shelf-bay:not([data-waiting]) .shelf-spine[data-flat] .shelf-spine-body { animation-name: shelf-stack; animation-duration: 460ms; }
+.shelf-bay:not([data-waiting]) :is(.shelf-bookend, .shelf-prop) { animation-name: shelf-set-down; animation-duration: 460ms; }
+@keyframes shelf-place {
+  0% { opacity: 0; transform: translate(var(--lean-shift, 0px), -40px) rotate(calc(var(--lean, 0deg) - 5deg)); animation-timing-function: cubic-bezier(.5, 0, .85, .5); }
+  20% { opacity: 1; }
+  56% { transform: translate(var(--lean-shift, 0px), 0) rotate(calc(var(--lean, 0deg) + 1.4deg)); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  100% { transform: translate(var(--lean-shift, 0px), 0) rotate(var(--lean, 0deg)); }
+}
+@keyframes shelf-stack {
+  0% { opacity: 0; transform: translate(var(--spine-height), -30px) rotate(-93deg); animation-timing-function: cubic-bezier(.5, 0, .85, .5); }
+  30% { opacity: 1; }
+  100% { transform: translate(var(--spine-height), 0) rotate(-90deg); }
+}
+@keyframes shelf-set-down {
+  0% { opacity: 0; transform: translateY(-16px); animation-timing-function: cubic-bezier(.5, 0, .85, .5); }
+  40% { opacity: 1; }
+  100% { transform: translateY(0); }
+}
+@keyframes shelf-appear { from { opacity: 0; } }
+@keyframes shelf-sway { 0%, 100% { transform: rotateY(26deg); } 35% { transform: rotateY(34deg); } 70% { transform: rotateY(19deg); } }
 .shelf-spine:hover .shelf-spine-body, .shelf-spine:focus-visible .shelf-spine-body { box-shadow: 5px 8px 12px rgba(38, 40, 30, .3), inset 0 0 0 .5px rgba(20, 20, 15, .25); }
 
 .shelf-spine-bands { position: absolute; inset: 0; pointer-events: none; opacity: .92; }
@@ -116,6 +179,8 @@
 .shelf-book::after { content: ''; position: absolute; left: 4%; right: 0; bottom: -9px; height: 12px; background: radial-gradient(ellipse at center, rgba(30, 32, 24, .42), rgba(30, 32, 24, 0) 70%); filter: blur(3px); }
 .shelf-book-volume { position: relative; display: block; height: 164px; transform-style: preserve-3d; transform: rotateY(26deg); transition: transform 520ms var(--spine-ease); }
 @starting-style { .shelf-spine:hover .shelf-book-volume, .shelf-spine:focus-visible .shelf-book-volume { transform: rotateY(84deg); } }
+/* Held in the hand, the book never sits quite still. */
+.shelf-spine:is(:hover, :focus-visible) .shelf-book-volume { animation: shelf-sway 5.2s ease-in-out 640ms infinite; }
 .shelf-book-front { display: block; height: 100%; width: auto; max-width: 122px; object-fit: cover; border-radius: 1px 3px 3px 1px; background: var(--spine-base); transform: translateZ(calc(var(--spine-width) / 2)); }
 .shelf-book-blank { box-sizing: border-box; width: 106px; padding: 22px 10px; background: var(--spine-art); color: var(--spine-ink); font: var(--spine-slant) var(--spine-weight) 12px / 1.25 var(--spine-face); text-align: center; }
 /* The crease where the cover hinges, and a soft sheen across the board. */
@@ -160,6 +225,13 @@
   .reading-book-out { margin-left: auto; }
   .reading-library-footer { flex-direction: column; gap: 8px; }
 }
+/* With reduced motion the shelves still fill, but nothing drops, tips or ticks. */
 @media (prefers-reduced-motion: reduce) {
   .shelf-spine, .shelf-spine-body, .shelf-preview, .shelf-book-volume { transition: none; }
+  .shelf-bay:not([data-waiting]) :is(.shelf-spine-body, .shelf-bookend, .shelf-prop),
+  .shelf-bay:not([data-waiting]) .shelf-spine[data-flat] .shelf-spine-body { animation: shelf-appear 300ms backwards; animation-delay: 0s; }
+  .shelf-spine:is(:hover, :focus-visible) .shelf-book-volume { animation: none; }
+  .shelf-spine-body::after, .shelf-clock-second { display: none; }
+  .shelf-spine:not([data-leaning], [data-flat]):has(+ .shelf-spine:is(:hover, :focus-visible)),
+  .shelf-spine:is(:hover, :focus-visible) + .shelf-spine:not([data-leaning], [data-flat]) { --lean: 0deg; }
 }

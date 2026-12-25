@@ -64,11 +64,18 @@ count into thickness and picks a trim size, binding, typeface and decoration fro
 the genre and a hash of the book, so a book looks the same on every visit. A book
 whose cover cannot be read keeps a plain fallback colour.
 
+`src/reading/arrange.js` dresses each shelf from the room it has left over: a
+few books lie flat in a stack, the last one leans, or a bookend holds the row,
+and a plant, a camera or a clock (drawn in `src/reading/ShelfProps.js`) takes
+some of the empty shelf. A full shelf is left as a plain row of books. Books
+drop into place the first time a shelf scrolls into view; with reduced motion
+they fade in instead.
+
 Shelf and list views share book and author search. Hover or keyboard focus pulls
 a book off the shelf to show its cover, year, length and rating. The layout measures available
 space and repacks shelves when the page width changes. Run `npm test --
 --watchAll=false --runInBand` to check data validation, the widget bridge, cover
-palettes and spine layout.
+palettes, spine layout and shelf arrangement.
 
 ## Frozen reference at `/template`
 

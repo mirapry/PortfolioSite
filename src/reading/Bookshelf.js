@@ -2,6 +2,8 @@ import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { GOODREADS_PROFILE, REFRESH_MS, coverAt, enrichBooks, filterBooks, groupBooks, loadGoodreads, mergeLibrary, readCache, saveCache } from './library';
 import { collectArt, readArt } from './coverArt';
 import { spineOf } from './spine';
+import { arrangeShelf, stackShift } from './arrange';
+import { ShelfPaints, ShelfProp } from './ShelfProps';
 import './Bookshelf.css';
 
 function useLibrary() {
@@ -101,14 +103,16 @@ function Preview({ book, spine }) {
   );
 }
 
-const Spine = memo(function Spine({ book, art, leaning }) {
+const Spine = memo(function Spine({ book, art, place, leaning, flat, shift }) {
   // The large cover is only requested once someone reaches for the book.
   const [opened, setOpened] = useState(false);
   const spine = useMemo(() => spineOf(book, art), [book, art]);
+  const style = useMemo(() => ({ ...spine.style, '--place': place, '--stack-shift': (shift || 0) + 'px' }), [spine, place, shift]);
   const open = () => setOpened(true);
   return (
-    <a className="shelf-spine" style={spine.style} href={book.url} target="_blank" rel="noopener noreferrer"
-      data-binding={spine.binding} data-bands={spine.bands} data-lines={spine.title.lines} data-leaning={leaning || undefined}
+    <a className="shelf-spine" style={style} href={book.url} target="_blank" rel="noopener noreferrer"
+      data-binding={spine.binding} data-bands={spine.bands} data-lines={spine.title.lines}
+      data-leaning={leaning || undefined} data-flat={flat || undefined}
       onPointerEnter={open} onFocus={open}
       aria-label={`${book.title} by ${book.author}${book.rating ? `, rated ${book.rating} out of 5` : ''}. View on Goodreads`}>
       <span className="shelf-spine-body" aria-hidden="true">
@@ -128,8 +132,45 @@ const BAY_GAP = 24;
 const BAY_INSET = 6;
 const SPINE_GAP = 2;
 const TWO_BAYS_FROM = 680;
-const LEAN_ROOM = 34; // Spare shelf a book needs before it can tip against its neighbour.
+const SHELVING_MARGIN = '0px 0px -70px 0px'; // A shelf fills once it is properly on screen.
 const shelfWidth = book => spineOf(book).width + SPINE_GAP;
+
+// One shelf. Its books are put up the first time it scrolls into view.
+function Bay({ row, index, art }) {
+  const bay = useRef(null);
+  const [shelved, setShelved] = useState(() => typeof IntersectionObserver === 'undefined');
+  useEffect(() => {
+    if (shelved) return undefined;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some(entry => entry.isIntersecting)) setShelved(true);
+    }, { rootMargin: SHELVING_MARGIN });
+    observer.observe(bay.current);
+    return () => observer.disconnect();
+  }, [shelved]);
+  const plan = useMemo(() => arrangeShelf(row, index, SPINE_GAP), [row, index]);
+  const standing = plan.upright.length;
+  const last = standing + plan.stack.length;
+  const prop = plan.prop && <ShelfProp kind={plan.prop} onStack={plan.propOnStack} place={last + 1} />;
+  return (
+    <section className="shelf-bay" ref={bay} data-waiting={shelved ? undefined : ''} aria-label={`${row.name}${row.continued ? ', continued' : ''}`}>
+      <div className="shelf-books">
+        {plan.upright.map((book, place) => (
+          <Spine key={book.id} book={book} art={art[book.cover]} place={place} leaning={plan.leaning && place === standing - 1} />
+        ))}
+        {plan.bookend && <span className="shelf-bookend" style={{ '--place': standing }} aria-hidden="true" />}
+        {plan.stack.length > 0 && <div className="shelf-stack">
+          {plan.stack.map((book, place) => (
+            <Spine key={book.id} book={book} art={art[book.cover]} place={standing + place} flat shift={stackShift(book, place)} />
+          ))}
+          {plan.propOnStack && prop}
+        </div>}
+        {!plan.propOnStack && prop}
+      </div>
+      <div className="shelf-board" aria-hidden="true" />
+      <h3 className="shelf-label">{row.name}{row.continued && <span> · continued</span>}</h3>
+    </section>
+  );
+}
 
 function ShelfView({ books, art }) {
   const cabinet = useRef(null);
@@ -147,21 +188,11 @@ function ShelfView({ books, art }) {
   const rows = useMemo(() => groupBooks(books, size.capacity, shelfWidth), [books, size.capacity]);
   return (
     <div className="shelf-cabinet" ref={cabinet} data-columns={size.columns} style={{ '--shelf-columns': size.columns }}>
+      <ShelfPaints />
       <span className="shelf-rail shelf-rail-left" aria-hidden="true" />
       <span className="shelf-rail shelf-rail-middle" aria-hidden="true" />
       <span className="shelf-rail shelf-rail-right" aria-hidden="true" />
-      {rows.map((row, index) => {
-        const tips = row.books.length > 2 && row.spare >= LEAN_ROOM && index % 2 === 1;
-        return (
-          <section className="shelf-bay" key={row.key} aria-label={`${row.name}${row.continued ? ', continued' : ''}`}>
-            <div className="shelf-books">{row.books.map((book, place) => (
-              <Spine key={book.id} book={book} art={art[book.cover]} leaning={tips && place === row.books.length - 1} />
-            ))}</div>
-            <div className="shelf-board" aria-hidden="true" />
-            <h3 className="shelf-label">{row.name}{row.continued && <span> · continued</span>}</h3>
-          </section>
-        );
-      })}
+      {rows.map((row, index) => <Bay key={row.key} row={row} index={index} art={art} />)}
     </div>
   );
 }
